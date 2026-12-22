@@ -689,9 +689,7 @@
     <div class="form-grid cols-3">
       <div class="field">
         <label>Quincena</label>
-        <select id="f-quincena" onchange="renderAsistenciaForm()">
-          <option value="">Seleccionar...</option>
-        </select>
+        <input type="hidden" id="f-quincena" data-quincena="form" onchange="renderAsistenciaForm()">
       </div>
       <div class="field">
         <label>Cliente</label>
@@ -904,9 +902,7 @@
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
     <div class="field" style="margin:0;min-width:160px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Quincena</label>
-      <select id="aprobacion-fil-quincena" onchange="renderTablaAprobacion(aprobacionFiltroActivo)" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
-        <option value="">Todas</option>
-      </select>
+      <input type="hidden" id="aprobacion-fil-quincena" data-quincena="filtro" onchange="renderTablaAprobacion(aprobacionFiltroActivo)" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
     </div>
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Cliente</label>
@@ -1017,9 +1013,7 @@
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
     <div class="field" style="margin:0;min-width:160px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Quincena</label>
-      <select id="mis-fil-quincena" onchange="renderMisRegistros()" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
-        <option value="">Todas</option>
-      </select>
+      <input type="hidden" id="mis-fil-quincena" data-quincena="filtro" onchange="renderMisRegistros()" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
     </div>
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Cliente</label>
@@ -1088,9 +1082,7 @@
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-end">
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Quincena</label>
-      <select id="rxh-fil-quincena" onchange="renderTablaRxH()" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
-        <option value="">Todas</option>
-      </select>
+      <input type="hidden" id="rxh-fil-quincena" data-quincena="filtro" onchange="renderTablaRxH()" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
     </div>
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Cliente</label>
@@ -1161,9 +1153,7 @@
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
     <div class="field" style="margin:0;min-width:160px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Quincena</label>
-      <select id="cont-fil-quincena" onchange="renderTablaContabilidad()" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
-        <option value="">Todas</option>
-      </select>
+      <input type="hidden" id="cont-fil-quincena" data-quincena="filtro" onchange="renderTablaContabilidad()" style="width:100%;padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)">
     </div>
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Cliente</label>
@@ -1373,9 +1363,7 @@
     <div class="form-grid cols-3">
       <div class="field">
         <label>Quincena</label>
-        <select id="exp-quincena">
-          <option value="">Todas las quincenas</option>
-        </select>
+        <input type="hidden" id="exp-quincena" data-quincena="filtro">
       </div>
       <div class="field">
         <label>Cliente (opcional)</label>
@@ -1957,9 +1945,7 @@ function doGet(e) {
       <div class="form-grid cols-3">
         <div class="field">
           <label>Quincena</label>
-          <select id="aud-quincena" onchange="renderAuditoria()">
-            <option value="">Todas</option>
-          </select>
+          <input type="hidden" id="aud-quincena" data-quincena="filtro" onchange="renderAuditoria()">
         </div>
         <div class="field">
           <label>Tipo de evento</label>
@@ -2877,18 +2863,67 @@ function limpiarFormulario() {
 }
 
 // ── QUINCENAS ──
-// Desde 2026 hasta el año siguiente al actual, para no editar la lista cada año
-function quincenasDisponibles(hoy = new Date()) {
-  const meses = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
-  const lista = [];
-  for (let a = 2026; a <= hoy.getFullYear() + 1; a++)
-    meses.forEach(m => lista.push(`Q1-${m}-${a}`, `Q2-${m}-${a}`));
-  return lista;
+// Tres selectores cortos (quincena, mes, año) que escriben un valor como "Q1-MAR-2027".
+// En los filtros, lo que se deje en "Todos" queda como "*": "Q1-*-2027".
+const MESES_QUINCENA = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+
+// Desde 2026 hasta el año siguiente al actual
+function aniosDisponibles(hoy = new Date()) {
+  const anios = [];
+  for (let a = 2026; a <= hoy.getFullYear() + 1; a++) anios.push(String(a));
+  return anios;
 }
-['f-quincena', 'exp-quincena'].forEach(id => {
-  const sel = document.getElementById(id);
-  quincenasDisponibles().forEach(q => sel.add(new Option(q, q)));
-});
+
+function coincideQuincena(quincena, patron) {
+  if (!patron) return true;
+  const partes = String(quincena || '').toUpperCase().replace('-SET-', '-SEP-').split('-');
+  return patron.split('-').every((p, i) => p === '*' || p === partes[i]);
+}
+
+function crearSelectorQuincena(campo) {
+  const esForm = campo.dataset.quincena === 'form';
+  const nativo = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const caja = document.createElement('div');
+  caja.style.cssText = 'display:flex;gap:6px';
+  const nuevo = (titulo, vacio, opciones) => {
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', titulo);
+    if (!esForm) sel.style.cssText = 'padding:7px 8px;border-radius:6px;border:1px solid var(--border);font-size:13px;background:#fff;color:var(--text)';
+    sel.style.flex = '1';
+    sel.style.minWidth = '0';
+    sel.add(new Option(vacio, ''));
+    opciones.forEach(([texto, valor]) => sel.add(new Option(texto, valor)));
+    caja.appendChild(sel);
+    return sel;
+  };
+  const partes = [
+    nuevo('Quincena', esForm ? 'Quincena' : 'Ambas', [['1ª quincena','Q1'], ['2ª quincena','Q2']]),
+    nuevo('Mes', esForm ? 'Mes' : 'Mes: todos', MESES_QUINCENA.map(m => [m, m])),
+    nuevo('Año', esForm ? 'Año' : 'Año: todos', aniosDisponibles().map(a => [a, a]))
+  ];
+  const anioActual = esForm ? String(new Date().getFullYear()) : '';
+  partes[2].value = anioActual;
+
+  // Si el código asigna el valor (limpiar, pasar filtros), los selectores lo reflejan
+  Object.defineProperty(campo, 'value', {
+    get() { return nativo.get.call(campo); },
+    set(v) {
+      nativo.set.call(campo, v);
+      const p = String(v || '').split('-');
+      partes.forEach((sel, i) => sel.value = p[i] && p[i] !== '*' ? p[i] : (i === 2 && !v ? anioActual : ''));
+    }
+  });
+  partes.forEach(sel => sel.addEventListener('change', () => {
+    const v = partes.map(x => x.value);
+    const completo = v.every(Boolean);
+    const alguno = v.some(Boolean);
+    nativo.set.call(campo, esForm ? (completo ? v.join('-') : '') : (alguno ? v.map(x => x || '*').join('-') : ''));
+    campo.dispatchEvent(new Event('change'));
+  }));
+  campo.after(caja);
+  campo.parentElement.style.minWidth = '300px';
+}
+document.querySelectorAll('input[data-quincena]').forEach(crearSelectorQuincena);
 
 // ── TABLA CUENTAS ──
 const ESTADO_PILL = {
@@ -3099,7 +3134,7 @@ async function descargarPlantillaAprobados() {
   const q = val('cont-fil-quincena'), c = val('cont-fil-cliente'), p = val('cont-fil-proyecto'), sup = val('cont-fil-supervisor');
   const lista = registros.filter(r =>
     ['EN REVISIÓN CONTABILIDAD','OBSERVADO-CONTABILIDAD'].includes(r.estado) && recibosTalCual(r.numRxh).length &&
-    (!q || r.quincena === q) && (!c || r.cliente === c) && (!p || r.proyecto === p) &&
+    coincideQuincena(r.quincena, q) && (!c || r.cliente === c) && (!p || r.proyecto === p) &&
     (!sup || esMismoSupervisor(r.supervisor, sup)));
   if (!lista.length) { showToast('No hay RxH pendientes de aprobar con esos filtros', true); return; }
   try {
@@ -3208,7 +3243,7 @@ function exportarTablaContabilidad() {
 
   const lista = registros.filter(r => {
     if (!['APROBADO CUENTAS','RXH SOLICITADO','EN REVISIÓN CONTABILIDAD','APROBADO CONTABILIDAD','OBSERVADO-CONTABILIDAD','PAGADO'].includes(r.estado)) return false;
-    if (filQ && r.quincena  !== filQ) return false;
+    if (!coincideQuincena(r.quincena, filQ)) return false;
     if (filC && r.cliente   !== filC) return false;
     if (filP && r.proyecto  !== filP) return false;
     if (filS && !esMismoSupervisor(r.supervisor, filS)) return false;
@@ -3233,7 +3268,7 @@ function exportarTablaContabilidad() {
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
   a.href = url;
-  a.download = `Contabilidad_${filQ||'TODOS'}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `Contabilidad_${filQ.replace(/\*/g,'TODOS')||'TODOS'}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('✓ Tabla exportada');
@@ -3358,7 +3393,7 @@ function renderTablaAprobacion(filtro) {
       }
       // Si ejMapped está vacío, ve todo (mismo que superadmin)
     }
-    if (filQ && r.quincena   !== filQ) return false;
+    if (!coincideQuincena(r.quincena, filQ)) return false;
     if (filC && r.cliente    !== filC) return false;
     if (filP && r.proyecto   !== filP) return false;
     if (filS && !esMismoSupervisor(r.supervisor, filS)) return false;
@@ -3487,7 +3522,7 @@ function renderMisRegistros() {
 
   // Aplicar filtros de fila
   let lista = base.filter(r => {
-    if (filQ && r.quincena !== filQ) return false;
+    if (!coincideQuincena(r.quincena, filQ)) return false;
     if (filC && r.cliente  !== filC) return false;
     if (filP && r.proyecto !== filP) return false;
     if (misFiltroActivo === 'revision')  return r.estado === 'EN REVISIÓN CUENTAS';
@@ -3668,7 +3703,7 @@ function renderTablaContabilidad() {
 
   let lista = registros.filter(r => {
     if (!['APROBADO CUENTAS','RXH SOLICITADO','EN REVISIÓN CONTABILIDAD','APROBADO CONTABILIDAD','OBSERVADO-CONTABILIDAD','PAGADO'].includes(r.estado)) return false;
-    if (filQ && r.quincena   !== filQ) return false;
+    if (!coincideQuincena(r.quincena, filQ)) return false;
     if (filC && r.cliente    !== filC) return false;
     if (filP && r.proyecto   !== filP) return false;
     if (filS && !esMismoSupervisor(r.supervisor, filS)) return false;
@@ -4389,7 +4424,7 @@ function renderTablaRxH() {
 
   // Aplicar filtros
   let filtrada = lista.filter(r => {
-    if (filQ && r.quincena !== filQ) return false;
+    if (!coincideQuincena(r.quincena, filQ)) return false;
     if (filC && r.cliente  !== filC) return false;
     if (filtro && r.supervisor !== filtro) return false;
     if (buscar && !((r.nombre||'').toLowerCase().includes(buscar) || (r.dni||'').toLowerCase().includes(buscar))) return false;
@@ -4587,7 +4622,7 @@ function getFiltrados() {
   return registros.filter(r => {
     // Solo RxH aprobados por Contabilidad y aún NO pagados (listos para pagar en banco)
     const estadoOk = r.estado === 'APROBADO CONTABILIDAD';
-    const qOk  = !quincena || r.quincena === quincena;
+    const qOk  = coincideQuincena(r.quincena, quincena);
     const cOk  = !cliente  || r.cliente  === cliente;
     const pOk  = !proyecto || r.proyecto === proyecto;
     return estadoOk && qOk && cOk && pOk;
@@ -4671,7 +4706,7 @@ async function exportarExcel() {
     }
   }
 
-  const quincena = document.getElementById('exp-quincena').value || 'TODOS';
+  const quincena = (document.getElementById('exp-quincena').value || 'TODOS').replace(/\*/g, 'TODOS');
 
   const headers = [
     'N°','APELLIDOS Y NOMBRE','DNI','TIPO DE ABONO',
@@ -5636,7 +5671,7 @@ function renderAuditoria() {
   };
 
   let eventos = construirLogAuditoria();
-  if (quincena) eventos = eventos.filter(e => e.quincena === quincena);
+  eventos = eventos.filter(e => coincideQuincena(e.quincena, quincena));
   if (tipo)     eventos = eventos.filter(e => e.evento === tipo);
   if (search)   eventos = eventos.filter(e =>
     (e.nombre||'').toLowerCase().includes(search) ||
@@ -5744,7 +5779,7 @@ function exportarDatosCuentas() {
   const supervisor = (document.getElementById('aprobacion-fil-supervisor') ? document.getElementById('aprobacion-fil-supervisor').value : '')|| '';
 
   let lista = registros.filter(r => {
-    const qOk = !quincena   || r.quincena   === quincena;
+    const qOk = coincideQuincena(r.quincena, quincena);
     const cOk = !cliente    || r.cliente    === cliente;
     const pOk = !proyecto   || r.proyecto   === proyecto;
     const sOk = !supervisor || r.supervisor === supervisor;
