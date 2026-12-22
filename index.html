@@ -655,7 +655,6 @@
     <button class="tab-btn tab-admin" onclick="switchTab('contabilidad')">Contabilidad</button>
     <button class="tab-btn tab-admin" onclick="switchTab('asistencia')">Asistencia</button>
     <button class="tab-btn tab-admin" onclick="switchTab('dashboard')">Dashboard</button>
-    <button class="tab-btn tab-admin" onclick="switchTab('exportar')">Exportar RxH</button>
     <button class="tab-btn" id="btn-config" onclick="pedirClave()">⚙</button>
     <div style="display:flex;align-items:center;gap:8px;margin-left:auto;padding-left:16px">
       <span id="user-badge" style="
@@ -1221,7 +1220,7 @@
       padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto">
       ⬇ Exportar tabla
     </button>
-    <button onclick="document.getElementById('imp-cont-file').click()"
+    <button onclick="abrirGuiaImportar()"
       style="background:#fff;color:var(--navy);border:1px solid var(--navy);border-radius:8px;
       padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer">
       ⬆ Importar aprobados
@@ -1230,7 +1229,7 @@
     <button onclick="abrirExportarDesdeCont()"
       style="background:var(--navy);color:#fff;border:none;border-radius:8px;
       padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer">
-      💳 Exportar pagos banco
+      💳 Exportar RxH (banco)
     </button>
   </div>
   <table class="records-table">
@@ -1371,6 +1370,7 @@
 <div id="panel-exportar" class="panel">
 <div class="form-wrap">
   <div class="section-header">
+    <button class="btn btn-ghost" onclick="volverDeExportar()" style="margin-bottom:12px">← Volver</button>
     <h1>Exportar RxH</h1>
     <p>Genera el archivo Excel listo para el banco con los registros aprobados por Contabilidad, incluyendo N° de recibo y emisor.</p>
   </div>
@@ -2073,6 +2073,22 @@ function doGet(e) {
 </div>
 
 <!-- MODAL OBSERVACIÓN -->
+<div class="modal-overlay" id="modal-imp-guia">
+  <div class="modal">
+    <div class="modal-title">Importar RxH aprobados</div>
+    <ol style="font-size:13px;line-height:1.8;margin:12px 0 0;padding-left:20px">
+      <li>Descarga la plantilla: trae los RxH pendientes de aprobar, según los filtros de quincena, cliente, proyecto y supervisor.</li>
+      <li>En la columna <strong>ESTADO</strong> escribe <strong>APROBADO</strong> en los que correspondan. No cambies <strong>DNI</strong> ni <strong>N° RxH</strong>.</li>
+      <li>Guarda el archivo y súbelo. Verás una vista previa antes de aprobar.</li>
+    </ol>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-imp-guia')">Cerrar</button>
+      <button class="btn btn-ghost" onclick="descargarPlantillaAprobados()">⬇ Descargar plantilla</button>
+      <button class="btn btn-primary" onclick="cerrarModal('modal-imp-guia'); document.getElementById('imp-cont-file').click()">⬆ Subir archivo</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-imp-cont">
   <div class="modal">
     <div class="modal-title">Importar RxH aprobados</div>
@@ -2379,6 +2395,7 @@ function switchTab(tab) {
     cargarRegistrosDesdeSheets().then(() => renderTablaContabilidad());
   }
   if (tab === 'exportar') {
+    marcarPestana('contabilidad');
     cargarRegistrosDesdeSheets().then(() => switchToExportar());
   }
   if (tab === 'carga') {
@@ -3056,6 +3073,32 @@ async function traerRegistrosActuales() {
   const data = await fetchScript({accion: 'registros'});
   if (!data || !data.registros) throw new Error('No se pudo leer los registros actuales');
   registros = data.registros.map(r => ({...r, id: r.fila}));
+}
+
+function abrirGuiaImportar() {
+  document.getElementById('modal-imp-guia').classList.add('open');
+}
+
+async function descargarPlantillaAprobados() {
+  const val = id => document.getElementById(id)?.value || '';
+  const q = val('cont-fil-quincena'), c = val('cont-fil-cliente'), p = val('cont-fil-proyecto'), sup = val('cont-fil-supervisor');
+  const lista = registros.filter(r =>
+    ['EN REVISIÓN CONTABILIDAD','OBSERVADO-CONTABILIDAD'].includes(r.estado) && recibosTalCual(r.numRxh).length &&
+    (!q || r.quincena === q) && (!c || r.cliente === c) && (!p || r.proyecto === p) &&
+    (!sup || esMismoSupervisor(r.supervisor, sup)));
+  if (!lista.length) { showToast('No hay RxH pendientes de aprobar con esos filtros', true); return; }
+  try {
+    await cargarLibreriaXLSX();
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['TRABAJADOR','DNI','N° RxH','ESTADO','TOTAL','PROYECTO','CLIENTE','CECO','QUINCENA'],
+      ...lista.map(r => [r.nombre, String(r.dni), recibosTalCual(r.numRxh).join(', '), r.estado,
+        parsearTotal(r.total), r.proyecto, r.cliente, r.ceco || '', r.quincena])
+    ]);
+    ws['!cols'] = [{wch:34},{wch:12},{wch:24},{wch:28},{wch:10},{wch:22},{wch:18},{wch:12},{wch:14}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Aprobacion');
+    XLSX.writeFile(wb, `Plantilla_Aprobacion_RxH_${new Date().toISOString().slice(0,10)}.xlsx`);
+  } catch (e) { showToast(e.message || 'No se pudo generar la plantilla', true); }
 }
 
 async function importarAprobados(input) {
@@ -5620,6 +5663,7 @@ function abrirExportarDesdeCont() {
   document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
   document.getElementById('panel-exportar').classList.add('active');
+  marcarPestana('contabilidad');
 
   // Esperar a que el panel esté visible y aplicar filtros
   setTimeout(() => {
@@ -5642,6 +5686,17 @@ function abrirExportarDesdeCont() {
 }
 
 // ── Helpers para botones de Nuevo Registro ──
+function marcarPestana(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', (b.getAttribute('onclick') || '').includes("'" + tab + "'")));
+}
+
+function volverDeExportar() {
+  const destino = currentUser && currentUser.role === 'supervisor' ? 'registro' : 'contabilidad';
+  switchTab(destino);
+  marcarPestana(destino);
+}
+
 function abrirExportar() {
   switchTab('exportar');
 }
