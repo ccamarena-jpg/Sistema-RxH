@@ -14,3 +14,6 @@ Desktop.ini
 
 # Temporales de OneDrive
 ~$*
+
+# Copias de conflicto de OneDrive
+*-DESKTOP-*
