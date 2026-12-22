@@ -977,6 +977,7 @@
     <thead>
       <tr>
         <th style="width:36px"><input type="checkbox" id="chk-all-aprobacion" onchange="toggleAllCuentas(this)"></th>
+        <th>Quincena</th>
         <th>Supervisor</th>
         <th>Trabajador</th>
         <th>Proyecto</th>
@@ -1125,6 +1126,7 @@
   <table class="records-table" id="tabla-rxh">
     <thead>
       <tr>
+        <th>Quincena</th>
         <th onclick="sortRxH('nombre')" style="cursor:pointer;user-select:none">Trabajador <span id="sort-rxh-nombre"></span></th>
         <th onclick="sortRxH('proyecto')" style="cursor:pointer;user-select:none">Proyecto <span id="sort-rxh-proyecto"></span></th>
         <th onclick="sortRxH('supervisor')" style="cursor:pointer;user-select:none">Supervisor <span id="sort-rxh-supervisor"></span></th>
@@ -1162,8 +1164,9 @@
       <div class="stat-value green" id="cont-stat-obs">0</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Total quincena</div>
+      <div class="stat-label" id="cont-stat-total-label">Total quincena</div>
       <div class="stat-value accent" id="cont-stat-total">S/. 0</div>
+      <div id="cont-stat-total-sub" style="display:none;font-size:11px;color:var(--text-muted)"></div>
     </div>
   </div>
 
@@ -1237,6 +1240,7 @@
     <thead>
       <tr>
         <th style="width:36px"><input type="checkbox" id="chk-all-cont" onchange="toggleAllCont(this)"></th>
+        <th>Quincena</th>
         <th>Trabajador</th>
         <th>Proyecto</th>
         <th>CECO</th>
@@ -1419,6 +1423,7 @@
       <thead>
         <tr>
           <th>#</th>
+          <th>Quincena</th>
           <th>Apellidos y Nombre</th>
           <th>DNI</th>
           <th>Tipo de Abono</th>
@@ -2940,16 +2945,18 @@ function actualizarContadorCuentas() {
 
 // La tarjeta de total suma lo seleccionado; sin selección muestra el total de la vista
 let aprobacionTotalVista = 0;
-function mostrarTotalCuentas() {
-  const sel = [...document.querySelectorAll('.chk-aprobacion:checked')]
+let contTotalVista = 0;
+function mostrarTotalCuentas() { mostrarTotalSeleccion('apro', '.chk-aprobacion', aprobacionTotalVista); }
+function mostrarTotalSeleccion(pref, checks, totalVista) {
+  const sel = [...document.querySelectorAll(checks + ':checked')]
     .map(c => registros.find(r => r.id === parseInt(c.dataset.id))).filter(Boolean);
   const soles = (n, dec) => 'S/. ' + n.toLocaleString('es-PE', {minimumFractionDigits: dec, maximumFractionDigits: 2});
-  const sub = document.getElementById('apro-stat-total-sub');
-  document.getElementById('apro-stat-total-label').textContent = sel.length ? `Seleccionado (${sel.length})` : 'Total quincena';
-  document.getElementById('apro-stat-total').textContent = sel.length
+  const sub = document.getElementById(pref + '-stat-total-sub');
+  document.getElementById(pref + '-stat-total-label').textContent = sel.length ? `Seleccionado (${sel.length})` : 'Total quincena';
+  document.getElementById(pref + '-stat-total').textContent = sel.length
     ? soles(sel.reduce((s, r) => s + parsearTotal(r.total), 0), 2)
-    : soles(aprobacionTotalVista, 0);
-  sub.textContent = 'de ' + soles(aprobacionTotalVista, 2);
+    : soles(totalVista, 0);
+  sub.textContent = 'de ' + soles(totalVista, 2);
   sub.style.display = sel.length ? '' : 'none';
 }
 
@@ -2972,6 +2979,7 @@ function actualizarContadorCont() {
   const cntP = document.getElementById('count-sel-cont-pago');
   if (btnP) btnP.style.display = nPago > 0 ? 'inline-block' : 'none';
   if (cntP) cntP.textContent = nPago;
+  mostrarTotalSeleccion('cont', '.chk-cont', contTotalVista);
 }
 
 function toggleAllCont(el) {
@@ -3373,11 +3381,12 @@ function renderTablaAprobacion(filtro) {
   });
 
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
   } else {
     tbody.innerHTML = lista.map(r => `
       <tr>
         <td>${currentUser && currentUser.role === 'supervisor' ? '' : '<input type="checkbox" class="chk-aprobacion" data-id="'+r.id+'" '+(r.estado !== 'EN REVISIÓN CUENTAS' ? 'disabled style="opacity:0.3"' : '')+' onchange="actualizarContadorCuentas()">'}</td>
+        <td style="font-size:12px;white-space:nowrap">${r.quincena || '—'}</td>
         <td>${r.supervisor || '—'}</td>
         <td><strong>${r.nombre}</strong><br><span style="color:var(--text-dim);font-size:11px">${r.dni}</span></td>
         <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span></td>
@@ -3678,13 +3687,14 @@ function renderTablaContabilidad() {
   });
 
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
   } else {
     tbody.innerHTML = lista.map(r => `
       <tr>
         <td><input type="checkbox" class="chk-cont" data-id="${r.id}" data-estado="${r.estado}"
           ${!['EN REVISIÓN CONTABILIDAD','OBSERVADO-CONTABILIDAD','APROBADO CONTABILIDAD'].includes(r.estado) ? 'disabled style="opacity:0.3"' : ''}
           onchange="actualizarContadorCont()"></td>
+        <td style="font-size:12px;white-space:nowrap">${r.quincena || '—'}</td>
         <td><strong>${r.nombre}</strong><br><span style="color:var(--text-dim);font-size:11px">${r.dni}</span></td>
         <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span></td>
         <td style="font-size:12px">${r.ceco || '—'}</td>
@@ -3729,7 +3739,10 @@ function renderTablaContabilidad() {
   document.getElementById('cont-stat-validados').textContent = lista.filter(r=>r.estado==='APROBADO CONTABILIDAD').length;
   document.getElementById('cont-stat-obs').textContent       = lista.filter(r=>r.estado==='PAGADO').length;
   const tot = lista.reduce((s,r)=>s+parsearTotal(r.total),0);
-  document.getElementById('cont-stat-total').textContent = 'S/. ' + tot.toLocaleString('es-PE',{minimumFractionDigits:0});
+  contTotalVista = tot;
+  const chkTodos = document.getElementById('chk-all-cont');
+  if (chkTodos) chkTodos.checked = false; // la tabla se redibuja sin selección
+  actualizarContadorCont();
 }
 
 // Paso 1 — Contabilidad aprueba el RxH (aún NO significa que se pagará)
@@ -4407,7 +4420,7 @@ function renderTablaRxH() {
   });
 
   if (!filtrada.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros aprobados pendientes de RxH</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros aprobados pendientes de RxH</td></tr>';
     return;
   }
 
@@ -4425,6 +4438,7 @@ function renderTablaRxH() {
     const emisorCell   = items.length ? items.map(x => x.emisor).join('<br>') : '—';
 
     return `<tr style="${r.estado === 'OBSERVADO-CONTABILIDAD' ? 'background:rgba(217,115,32,0.04)' : ''}">
+      <td style="font-size:12px;white-space:nowrap">${r.quincena || '—'}</td>
       <td>
         <strong>${r.nombre}</strong><br>
         <span style="color:var(--text-dim);font-size:11px">${r.dni}</span>
@@ -4619,6 +4633,7 @@ function previsualizarReporte() {
     const emisores = (r.rxhDetalle || r.numRxh || '').split('|').map(x => (x.split('::')[3]||'').trim()).filter(Boolean).join(', ');
     return `<tr>
       <td style="color:var(--text-dim)">${i+1}</td>
+      <td style="font-size:12px;white-space:nowrap">${r.quincena || '—'}</td>
       <td><strong>${r.nombre}</strong></td>
       <td style="font-family:monospace">${r.dni}</td>
       <td>${((r.banco||'').toUpperCase().includes('INTERBANK') || (r.banco||'').toUpperCase().includes('IBK')) ? '9' : '99'}</td>
