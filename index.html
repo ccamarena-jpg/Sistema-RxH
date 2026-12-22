@@ -906,8 +906,9 @@
       <div class="stat-value" style="color:var(--orange)" id="apro-stat-observados">1</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Total quincena</div>
+      <div class="stat-label" id="apro-stat-total-label">Total quincena</div>
       <div class="stat-value accent" id="apro-stat-total">S/. 14,820</div>
+      <div id="apro-stat-total-sub" style="display:none;font-size:11px;color:var(--text-muted)"></div>
     </div>
   </div>
 
@@ -2934,6 +2935,22 @@ function actualizarContadorCuentas() {
   const cnt = document.getElementById('count-sel-cuentas');
   if (btn) { btn.style.display = checked > 0 ? 'inline-block' : 'none'; }
   if (cnt) cnt.textContent = checked;
+  mostrarTotalCuentas();
+}
+
+// La tarjeta de total suma lo seleccionado; sin selección muestra el total de la vista
+let aprobacionTotalVista = 0;
+function mostrarTotalCuentas() {
+  const sel = [...document.querySelectorAll('.chk-aprobacion:checked')]
+    .map(c => registros.find(r => r.id === parseInt(c.dataset.id))).filter(Boolean);
+  const soles = (n, dec) => 'S/. ' + n.toLocaleString('es-PE', {minimumFractionDigits: dec, maximumFractionDigits: 2});
+  const sub = document.getElementById('apro-stat-total-sub');
+  document.getElementById('apro-stat-total-label').textContent = sel.length ? `Seleccionado (${sel.length})` : 'Total quincena';
+  document.getElementById('apro-stat-total').textContent = sel.length
+    ? soles(sel.reduce((s, r) => s + parsearTotal(r.total), 0), 2)
+    : soles(aprobacionTotalVista, 0);
+  sub.textContent = 'de ' + soles(aprobacionTotalVista, 2);
+  sub.style.display = sel.length ? '' : 'none';
 }
 
 function toggleAllCuentas(el) {
@@ -3390,7 +3407,10 @@ function renderTablaAprobacion(filtro) {
   document.getElementById('apro-stat-aprobados').textContent  = lista.filter(r=>['APROBADO CUENTAS','RXH SOLICITADO','EN REVISIÓN CONTABILIDAD','APROBADO CONTABILIDAD','PAGADO'].includes(r.estado)).length;
   document.getElementById('apro-stat-observados').textContent = lista.filter(r=>r.estado==='OBSERVADO-CUENTAS').length;
   const tot = lista.reduce((s,r)=>s+parsearTotal(r.total),0);
-  document.getElementById('apro-stat-total').textContent = 'S/. ' + tot.toLocaleString('es-PE',{minimumFractionDigits:0});
+  aprobacionTotalVista = tot;
+  const chkTodos = document.getElementById('chk-all-aprobacion');
+  if (chkTodos) chkTodos.checked = false; // la tabla se redibuja sin selección
+  actualizarContadorCuentas();
 
   // Ocultar Aprobar/Observar/checkbox para supervisores
   if (currentUser && currentUser.role === 'supervisor') {
