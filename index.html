@@ -795,6 +795,10 @@
         <input type="text" id="f-cci" readonly placeholder="AUTOCOMPLETA" style="background:#f8f8f8;color:var(--text-muted)">
         <div id="f-cci-error" style="display:none;font-size:11px;color:var(--red);margin-top:4px">⚠ Debe tener exactamente 20 dígitos</div>
       </div>
+      <div class="field span-2">
+        <label>CECO <span style="color:var(--red)">*</span> <span style="font-size:10px;color:var(--text-dim)">(centro de costos)</span></label>
+        <input type="text" id="f-ceco" placeholder="Ej. 1001234" autocomplete="off">
+      </div>
     </div>
   </div>
 
@@ -976,6 +980,7 @@
         <th>Supervisor</th>
         <th>Trabajador</th>
         <th>Proyecto</th>
+        <th>CECO</th>
         <th>Ciudad</th>
         <th>Total</th>
         <th>Estado</th>
@@ -1058,6 +1063,7 @@
         <th>Quincena</th>
         <th>Trabajador</th>
         <th>Proyecto / Cliente</th>
+        <th>CECO</th>
         <th>Ciudad</th>
         <th style="text-align:right">Honorarios</th>
         <th style="text-align:right">Movilidad</th>
@@ -1233,6 +1239,7 @@
         <th style="width:36px"><input type="checkbox" id="chk-all-cont" onchange="toggleAllCont(this)"></th>
         <th>Trabajador</th>
         <th>Proyecto</th>
+        <th>CECO</th>
         <th>Supervisor</th>
         <th>Total</th>
         <th>N° RxH</th>
@@ -1423,6 +1430,7 @@
           <th>Banco</th>
           <th>N° Recibo</th>
           <th>Emisor RxH</th>
+          <th>CECO</th>
         </tr>
       </thead>
       <tbody id="exp-tbody"></tbody>
@@ -1501,10 +1509,10 @@
     <div style="overflow-x:auto">
     <table class="records-table" style="font-size:12px">
       <thead><tr>
-        <th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>H</th><th>I</th><th>J</th><th>K</th><th>L</th><th>M</th><th>N</th><th>O … AS</th>
+        <th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>H</th><th>I</th><th>J</th><th>K</th><th>L</th><th>M</th><th>N</th><th>O … AS</th><th>AT</th>
       </tr></thead>
       <tbody><tr>
-        <td>Quincena</td><td>Cliente</td><td>Proyecto</td><td>Supervisor</td><td>Ej. Cuentas</td><td>DNI</td><td>Días</td><td>Pago/día</td><td>Mov.diaria</td><td>Mov.adicional</td><td>Mov.viajera</td><td>Adelanto</td><td>Megas</td><td>Otros</td><td>Día 1 … Día 31</td>
+        <td>Quincena</td><td>Cliente</td><td>Proyecto</td><td>Supervisor</td><td>Ej. Cuentas</td><td>DNI</td><td>Días</td><td>Pago/día</td><td>Mov.diaria</td><td>Mov.adicional</td><td>Mov.viajera</td><td>Adelanto</td><td>Megas</td><td>Otros</td><td>Día 1 … Día 31</td><td>CECO</td>
       </tr></tbody>
     </table>
     </div>
@@ -2730,7 +2738,7 @@ function calcularTotal() {
 
 // ── GUARDAR REGISTRO ──
 async function guardarRegistro() {
-  const req = ['f-quincena','f-cliente','f-proyecto','f-supervisor','f-dni','f-nombre'];
+  const req = ['f-quincena','f-cliente','f-proyecto','f-supervisor','f-dni','f-nombre','f-ceco'];
   for (const id of req) {
     if (!document.getElementById(id).value.trim()) {
       showToast('Completa todos los campos obligatorios', true); return;
@@ -2795,6 +2803,7 @@ async function guardarRegistro() {
     banco:         bancoFinal,
     cuenta:        cuentaVal,
     cci:           cciVal,
+    ceco:          document.getElementById('f-ceco').value.trim().toUpperCase(),
     dias:          dias,
     pagoDia:       pagoDia,
     pagoDias:      dias * pagoDia,
@@ -2841,7 +2850,7 @@ async function guardarRegistro() {
 
 function limpiarFormulario() {
   ['f-quincena','f-cliente','f-proyecto','f-supervisor','f-dni','f-nombre','f-departamento',
-   'f-ciudad','f-cuenta','f-cci','f-dias','f-pago-dia','f-movilidad-diaria',
+   'f-ciudad','f-cuenta','f-cci','f-ceco','f-dias','f-pago-dia','f-movilidad-diaria',
    'f-mov-adicional','f-mov-viajera','f-adelanto','f-megas','f-otros'].forEach(id => {
     document.getElementById(id).value = '';
   });
@@ -3304,7 +3313,7 @@ function renderTablaAprobacion(filtro) {
   });
 
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
   } else {
     tbody.innerHTML = lista.map(r => `
       <tr>
@@ -3312,6 +3321,7 @@ function renderTablaAprobacion(filtro) {
         <td>${r.supervisor || '—'}</td>
         <td><strong>${r.nombre}</strong><br><span style="color:var(--text-dim);font-size:11px">${r.dni}</span></td>
         <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span></td>
+        <td style="font-size:12px">${r.ceco || '—'}</td>
         <td>${r.ciudad}</td>
         <td style="font-weight:600;color:var(--accent)">S/. ${parseFloat(r.total||0).toLocaleString('es-PE',{minimumFractionDigits:2})}</td>
         <td>${ESTADO_PILL[r.estado] || r.estado}</td>
@@ -3432,7 +3442,7 @@ function renderMisRegistros() {
   document.getElementById('mis-stat-total') && (document.getElementById('mis-stat-total').textContent = 'S/. ' + tot.toLocaleString('es-PE',{minimumFractionDigits:0}));
 
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
     return;
   }
 
@@ -3451,6 +3461,7 @@ function renderMisRegistros() {
       <td style="white-space:nowrap">${r.quincena || '—'}</td>
       <td><strong>${r.nombre}</strong><br><span style="font-size:11px;color:var(--text-dim)">${r.dni}</span></td>
       <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span></td>
+        <td style="font-size:12px">${r.ceco || '—'}</td>
       <td>${r.ciudad || '—'}</td>
       <td style="text-align:right">${fmt(honorarios)}</td>
       <td style="text-align:right">${fmt(movilidad)}</td>
@@ -3604,7 +3615,7 @@ function renderTablaContabilidad() {
   });
 
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-dim);padding:40px">Sin registros con ese filtro</td></tr>';
   } else {
     tbody.innerHTML = lista.map(r => `
       <tr>
@@ -3613,6 +3624,7 @@ function renderTablaContabilidad() {
           onchange="actualizarContadorCont()"></td>
         <td><strong>${r.nombre}</strong><br><span style="color:var(--text-dim);font-size:11px">${r.dni}</span></td>
         <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span></td>
+        <td style="font-size:12px">${r.ceco || '—'}</td>
         <td>${r.supervisor || '—'}</td>
         <td style="font-weight:600;color:var(--accent)">S/. ${parseFloat(r.total||0).toLocaleString('es-PE',{minimumFractionDigits:2})}</td>
         <td>${(() => {
@@ -3843,6 +3855,7 @@ function verDetalle(id) {
         ['Ciudad', r.ciudad],
         ['DNI', r.dni],
         ['Banco', r.banco],
+        ['CECO', r.ceco || '—'],
         ['N° Cuenta', r.cuenta || '—'],
         ['N° CCI', r.cci || '—'],
         ['Días trabajados', r.dias || '0'],
@@ -4072,16 +4085,16 @@ function renderAsistencia() {
 
   const info = diasDeMes(mes, parte);
   const head = '<th style="text-align:left">Trabajador</th><th style="text-align:left">Proyecto</th>'
-    + info.dias.map(d => `<th style="text-align:center;min-width:24px">${d}</th>`).join('')
+    + info.dias.map(d => `<th style="text-align:center;min-width:30px">${d}</th>`).join('')
     + '<th style="text-align:center">Total</th>';
 
   const body = filas.map(g => {
     let tot = 0;
     const cells = info.dias.map(d => {
       const v = g.pat[d];
-      if (v === 1)   { tot += 1;   return '<td style="text-align:center;background:rgba(26,58,107,0.12);color:var(--navy);font-weight:700">●</td>'; }
-      if (v === 0.5) { tot += 0.5; return '<td style="text-align:center;background:rgba(240,194,48,0.30);color:var(--accent2);font-weight:700">½</td>'; }
-      return '<td style="text-align:center;color:var(--text-dim)">·</td>';
+      if (v === 1)   { tot += 1;   return '<td style="text-align:center;background:rgba(26,58,107,0.12);color:var(--navy);font-weight:700;font-size:22px;line-height:1">●</td>'; }
+      if (v === 0.5) { tot += 0.5; return '<td style="text-align:center;background:rgba(240,194,48,0.30);color:var(--accent2);font-weight:700;font-size:16px">½</td>'; }
+      return '<td style="text-align:center;color:var(--text-dim);font-size:18px">·</td>';
     }).join('');
     // Si no hay patrón (registro viejo), mostrar la suma de "días" del campo
     const totalMostrar = g.tieneP ? tot : g.diasCampo;
@@ -4097,7 +4110,7 @@ function renderAsistencia() {
   const titulo = 'Mostrando ' + filas.length + ' persona(s) — ' + mes + (parte ? ' · ' + parte : ' · mes completo');
   wrap.innerHTML = `
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">${titulo}</div>
-    <table class="records-table" style="min-width:${Math.max(620, 300 + info.dias.length * 26)}px">
+    <table class="records-table" style="min-width:${Math.max(620, 300 + info.dias.length * 32)}px">
       <thead><tr>${head}</tr></thead>
       <tbody>${body}</tbody>
     </table>
@@ -4357,7 +4370,7 @@ function renderTablaRxH() {
             <span>⚠</span><span><strong>Obs. Contabilidad:</strong> ${r.obsCont}</span>
           </div>` : ''}
       </td>
-      <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span></td>
+      <td>${r.proyecto}<br><span style="font-size:11px;color:var(--text-muted)">${r.cliente}</span>${r.ceco ? `<br><span style="font-size:11px;color:var(--text-muted)">CECO: ${r.ceco}</span>` : ''}</td>
       <td>${r.supervisor || '—'}</td>
       <td style="font-weight:600;color:var(--navy)">S/. ${parseFloat(r.total||0).toLocaleString('es-PE',{minimumFractionDigits:2})}</td>
       <td style="font-size:13px">${numRxhCell}</td>
@@ -4555,6 +4568,7 @@ function previsualizarReporte() {
       <td>${r.banco}</td>
       <td style="font-size:12px">${recibos || '<span style="color:var(--orange)">Pendiente</span>'}</td>
       <td style="font-size:12px">${emisores || '—'}</td>
+      <td style="font-size:12px">${r.ceco || '—'}</td>
     </tr>`;
   }).join('');
 
@@ -4589,7 +4603,7 @@ async function exportarExcel() {
   const headers = [
     'N°','APELLIDOS Y NOMBRE','DNI','TIPO DE ABONO',
     'TIPO DE CUENTA','MONEDA DE CUENTA','N° CUENTA BANCARIA','N° CUENTA INTERBANCARIA (CCI)',
-    'MONEDA DE ABONO','MONTO TOTAL','BANCO','PROYECTO','QUINCENA','N° RECIBO','EMISOR RXH'
+    'MONEDA DE ABONO','MONTO TOTAL','BANCO','PROYECTO','QUINCENA','N° RECIBO','EMISOR RXH','CECO'
   ];
 
   const rows = lista.map((r,i) => {
@@ -4612,7 +4626,8 @@ async function exportarExcel() {
       r.proyecto,
       r.quincena,
       recibos,
-      emisores
+      emisores,
+      r.ceco || ''
     ];
   });
 
@@ -4633,7 +4648,7 @@ async function exportarExcel() {
   ws['!cols'] = [
     {wch:5},{wch:32},{wch:12},{wch:6},{wch:6},{wch:6},
     {wch:22},{wch:24},{wch:6},{wch:12},{wch:16},{wch:20},
-    {wch:12},{wch:16},{wch:24}
+    {wch:12},{wch:16},{wch:24},{wch:14}
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Pagos');
@@ -4678,6 +4693,7 @@ const SUPERVISORES_MAP = {
   'jmarinos@ttaudit.com':     'JOSE LUIS MARIÑOS',
   'operaciones@ttaudit.com':  'ROXANA HIDALGO',
   'ghidalgo@ttaudit.com':     'ROXANA HIDALGO',
+  'acastro@ttaudit.com':      'ALESSANDRA CASTRO',
 };
 
 // Superadmin — ve absolutamente TODO sin ninguna restricción
@@ -4697,6 +4713,7 @@ const ADMINS_EJCUENTAS_MAP = {
   'contabilidad@ttaudit.com': '',
   'contabilidad2@ttaudit.com':'',
   'egutierrez@ttaudit.com':   '',
+  'egarcia@ttaudit.com':      '',
 };
 
 // Admins (gerentes de proyecto / ejecutivos de cuentas)
@@ -5179,6 +5196,7 @@ async function procesarExcelCarga(file) {
   for (const row of rows) {
     const [quincena, cliente, proyecto, supervisor, ejCuentas, dni,
            dias, pagoDia, movDia, movAd, movVi, adelanto, megas, otros] = row;
+    const ceco = String(row[45] || '').trim().toUpperCase();   // col AT = CECO (después de Día 31)
 
     // Matriz de asistencia: columnas 15+ (índices 14..44) = Día 1 … Día 31 (día del mes)
     const asis = {};
@@ -5208,6 +5226,7 @@ async function procesarExcelCarga(file) {
     if (!cliente)  problemas.push('Sin cliente');
     if (!proyecto) problemas.push('Sin proyecto');
     if (!String(dni).trim()) problemas.push('Sin DNI');
+    if (!ceco) problemas.push('Sin CECO');
     if (diasN <= 0) problemas.push('Días = 0');
 
     // Validar supervisor contra lista de PROYECTOS
@@ -5224,7 +5243,7 @@ async function procesarExcelCarga(file) {
     if (esDup) problemas.push('⚠️ Duplicado');
 
     cargaFilas.push({
-      quincena, cliente, proyecto, supervisor,
+      quincena, cliente, proyecto, supervisor, ceco,
       ejCuentas: String(ejCuentas||'').trim(),
       dni: String(dni).trim(), dias: diasN, diasDetalle: diasDetalle, pagoDia: pagoDiaN,
       pagoDias, movilidadDia: movDiaN, movilidad: movilidad,
@@ -5355,7 +5374,7 @@ async function confirmarCargaMasiva() {
       supervisor: f.supervisor, ejCuentas: f.ejCuentas || '',
       nombre: f.nombre, dni: f.dni,
       departamento: f.departamento, ciudad: f.ciudad, banco: f.banco,
-      cuenta: f.cuenta, cci: f.cci, dias: f.dias, diasDetalle: f.diasDetalle || '', pagoDia: f.pagoDia,
+      cuenta: f.cuenta, cci: f.cci, ceco: f.ceco || '', dias: f.dias, diasDetalle: f.diasDetalle || '', pagoDia: f.pagoDia,
       pagoDias: f.pagoDias, movilidadDia: f.movilidadDia, movilidad: f.movilidad,
       movAdicional: f.movAdicional, movViajera: f.movViajera,
       adelanto: f.adelanto, megas: f.megas, otros: f.otros,
@@ -5407,14 +5426,14 @@ function descargarPlantilla() {
                    'Mov.viajera','Adelanto','Megas','Otros'];
   const dayHeaders = [];
   for (let d = 1; d <= 31; d++) dayHeaders.push('Día ' + d);
-  const headers = baseHeaders.concat(dayHeaders);
+  const headers = baseHeaders.concat(dayHeaders, ['CECO']);
 
   // "Días" va vacío: se calcula solo desde la matriz de días. Ejemplo Q1: días 1–15 trabajados.
   const baseEjemplo = ['Q1-ABR-2026','BAT','SS MERCH','JOSÉ MARIÑOS','PEDRO PÉREZ','12345678',
                    '', 80, 10, 0, 0, 0, 15, 0];
   const dayEjemplo = [];
   for (let d = 1; d <= 31; d++) dayEjemplo.push(d <= 15 ? 1 : '');
-  const ejemplo = baseEjemplo.concat(dayEjemplo);
+  const ejemplo = baseEjemplo.concat(dayEjemplo, ['1001234']);
 
   if (typeof XLSX !== 'undefined') {
     const wb = XLSX.utils.book_new();
