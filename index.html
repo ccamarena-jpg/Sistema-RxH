@@ -1254,6 +1254,10 @@
     <div class="field" style="margin:0;min-width:200px;position:relative">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Quincena</label>
       <input type="hidden" id="db-fil-quincena" data-quincena="filtro" onchange="renderDashboard()">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center">
+        <button type="button" onclick="agregarPeriodoDB()" style="padding:4px 12px;border-radius:20px;border:1.5px dashed var(--navy);background:#fff;color:var(--navy);font-size:12px;font-weight:600;cursor:pointer">+ Agregar otro periodo</button>
+        <span id="db-periodos" style="display:contents"></span>
+      </div>
     </div>
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Cliente</label>
@@ -4943,13 +4947,42 @@ function parsearTotal(val) {
   return isNaN(n) ? 0 : n;
 }
 
+// Varias quincenas o meses: cada periodo agregado se suma a lo elegido en los selectores
+let dbPeriodos = [];
+
+function nombrePeriodo(patron) {
+  const [q, mes, anio] = patron.split('-');
+  return [q === '*' ? '' : (q === 'Q1' ? '1ª quinc.' : '2ª quinc.'), mes === '*' ? '' : mes, anio === '*' ? '' : anio]
+    .filter(Boolean).join(' ');
+}
+
+function agregarPeriodoDB() {
+  const campo = document.getElementById('db-fil-quincena');
+  if (!campo.value) { showToast('Primero elige quincena, mes o año', true); return; }
+  if (!dbPeriodos.includes(campo.value)) dbPeriodos.push(campo.value);
+  campo.value = '';
+  renderDashboard();
+}
+
+function quitarPeriodoDB(i) {
+  dbPeriodos.splice(i, 1);
+  renderDashboard();
+}
+
+function pintarPeriodosDB() {
+  document.getElementById('db-periodos').innerHTML = dbPeriodos.map((p, i) =>
+    `<button type="button" onclick="quitarPeriodoDB(${i})" title="Quitar" style="padding:4px 12px;border-radius:20px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;font-size:12px;cursor:pointer">${nombrePeriodo(p)} ✕</button>`
+  ).join('');
+}
+
 function getDatosFiltrados() {
   const filC = (document.getElementById('db-fil-cliente') ? document.getElementById('db-fil-cliente').value : '')  || '';
   const filP = (document.getElementById('db-fil-proyecto') ? document.getElementById('db-fil-proyecto').value : '') || '';
   const filB = (document.getElementById('db-fil-banco') ? document.getElementById('db-fil-banco').value : '')    || '';
   const filQ = (document.getElementById('db-fil-quincena') ? document.getElementById('db-fil-quincena').value : '') || '';
   return registros.filter(r => {
-    if (!coincideQuincena(r.quincena, filQ)) return false;
+    const periodos = [...dbPeriodos, filQ].filter(Boolean);
+    if (periodos.length && !periodos.some(p => coincideQuincena(r.quincena, p))) return false;
     if (filC && r.cliente  !== filC) return false;
     if (filP && r.proyecto !== filP) return false;
     if (filB && r.banco    !== filB) return false;
@@ -4961,6 +4994,7 @@ function limpiarFiltrosDB() {
   ['db-fil-quincena','db-fil-cliente','db-fil-proyecto','db-fil-banco'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
+  dbPeriodos = [];
   renderDashboard();
 }
 
@@ -5130,6 +5164,7 @@ function renderTablaPivot(lista) {
 
 function renderDashboard() {
   poblarFiltrosDB();
+  pintarPeriodosDB();
   const lista = getDatosFiltrados();
 
   // KPIs
