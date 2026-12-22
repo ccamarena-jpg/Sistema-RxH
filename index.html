@@ -1253,9 +1253,7 @@
     background:#fff;padding:16px 20px;border-radius:12px;border:1px solid var(--border)">
     <div class="field" style="margin:0;min-width:200px;position:relative">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Quincena</label>
-      <div id="db-quincena-chips" style="display:flex;flex-wrap:wrap;gap:6px;padding-top:2px">
-        <!-- Se llena dinámicamente -->
-      </div>
+      <input type="hidden" id="db-fil-quincena" data-quincena="filtro" onchange="renderDashboard()">
     </div>
     <div class="field" style="margin:0;min-width:140px">
       <label style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted)">Cliente</label>
@@ -4945,54 +4943,13 @@ function parsearTotal(val) {
   return isNaN(n) ? 0 : n;
 }
 
-// Quincenas seleccionadas (array) o vacío = todas
-let dbQuincenasSeleccionadas = [];
-
-function seleccionarTodasQDB() {
-  dbQuincenasSeleccionadas = [];
-  renderDashboard();
-}
-
-function toggleChipQuincena(q) {
-  const i = dbQuincenasSeleccionadas.indexOf(q);
-  if (i === -1) dbQuincenasSeleccionadas.push(q);
-  else dbQuincenasSeleccionadas.splice(i, 1);
-  renderDashboard();
-}
-
-function poblarQuincenasDB() {
-  const chips = document.getElementById('db-quincena-chips');
-  if (!chips) return;
-  const quincenas = [...new Set(registros.map(r=>r.quincena).filter(Boolean))].sort();
-  const todasActivo = dbQuincenasSeleccionadas.length === 0;
-
-  chips.innerHTML = `
-    <button onclick="seleccionarTodasQDB()"
-      style="padding:5px 14px;border-radius:20px;border:1.5px solid var(--navy);
-      background:${todasActivo?'var(--navy)':'#fff'};
-      color:${todasActivo?'#fff':'var(--navy)'};
-      font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s">
-      Todas
-    </button>
-  ` + quincenas.map(q => {
-    const activo = dbQuincenasSeleccionadas.includes(q);
-    return `<button onclick="toggleChipQuincena('${q}')"
-      style="padding:5px 14px;border-radius:20px;border:1.5px solid var(--navy);
-      background:${activo?'var(--navy)':'#fff'};
-      color:${activo?'#fff':'var(--navy)'};
-      font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s">
-      ${q}
-    </button>`;
-  }).join('');
-}
-
 function getDatosFiltrados() {
   const filC = (document.getElementById('db-fil-cliente') ? document.getElementById('db-fil-cliente').value : '')  || '';
   const filP = (document.getElementById('db-fil-proyecto') ? document.getElementById('db-fil-proyecto').value : '') || '';
   const filB = (document.getElementById('db-fil-banco') ? document.getElementById('db-fil-banco').value : '')    || '';
-  const todasQ = dbQuincenasSeleccionadas.length === 0;
+  const filQ = (document.getElementById('db-fil-quincena') ? document.getElementById('db-fil-quincena').value : '') || '';
   return registros.filter(r => {
-    if (!todasQ && !dbQuincenasSeleccionadas.includes(r.quincena)) return false;
+    if (!coincideQuincena(r.quincena, filQ)) return false;
     if (filC && r.cliente  !== filC) return false;
     if (filP && r.proyecto !== filP) return false;
     if (filB && r.banco    !== filB) return false;
@@ -5001,10 +4958,9 @@ function getDatosFiltrados() {
 }
 
 function limpiarFiltrosDB() {
-  ['db-fil-cliente','db-fil-proyecto','db-fil-banco'].forEach(id => {
+  ['db-fil-quincena','db-fil-cliente','db-fil-proyecto','db-fil-banco'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
-  dbQuincenasSeleccionadas = [];
   renderDashboard();
 }
 
@@ -5174,7 +5130,6 @@ function renderTablaPivot(lista) {
 
 function renderDashboard() {
   poblarFiltrosDB();
-  poblarQuincenasDB();
   const lista = getDatosFiltrados();
 
   // KPIs
