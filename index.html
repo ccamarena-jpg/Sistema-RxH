@@ -1215,6 +1215,12 @@
       padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto">
       ⬇ Exportar tabla
     </button>
+    <button onclick="document.getElementById('imp-cont-file').click()"
+      style="background:#fff;color:var(--navy);border:1px solid var(--navy);border-radius:8px;
+      padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer">
+      ⬆ Importar aprobados
+    </button>
+    <input type="file" id="imp-cont-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarAprobados(this)">
     <button onclick="abrirExportarDesdeCont()"
       style="background:var(--navy);color:#fff;border:none;border-radius:8px;
       padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer">
@@ -2059,6 +2065,18 @@ function doGet(e) {
 </div>
 
 <!-- MODAL OBSERVACIÓN -->
+<div class="modal-overlay" id="modal-imp-cont">
+  <div class="modal">
+    <div class="modal-title">Importar RxH aprobados</div>
+    <div class="modal-sub" id="modal-imp-sub"></div>
+    <div id="modal-imp-content" style="font-size:13px;line-height:1.7;max-height:50vh;overflow-y:auto;margin-top:12px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="btn-imp-cancelar" onclick="cerrarModal('modal-imp-cont')">Cancelar</button>
+      <button class="btn btn-primary" id="btn-imp-confirmar" onclick="confirmarImportacion()">Aprobar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-obs">
   <div class="modal">
     <div class="modal-title">Agregar observación</div>
@@ -2945,6 +2963,174 @@ async function marcarPagadosSeleccionados() {
   if (!confirm(`¿Marcar como PAGADOS ${ids.length} RxH aprobado(s)?`)) return;
   for (const id of ids) await marcarPagado(id);
   showToast(`💳 ${ids.length} RxH marcados como pagados`);
+}
+
+// ── IMPORTAR APROBADOS DE CONTABILIDAD (Excel / CSV) ─────────────
+// Cruza por DNI + N° de RxH. Un registro se aprueba solo si TODOS sus recibos vienen aprobados.
+let importPendiente = null; // filas del archivo
+
+function normEncabezado(v) {
+  return String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+function normDni(v) { return String(v).replace(/\.0$/, '').replace(/\D/g, '').replace(/^0+/, ''); }
+// "E001 - 0012" y "e001-12" son el mismo recibo
+function normRecibo(v) {
+  return String(v).toUpperCase().replace(/\s/g, '').split('-')
+    .map(p => p.replace(/^([A-Z]*)0+(?=\d)/, '$1')).join('-');
+}
+function recibosTalCual(v) {
+  return String(v || '').split(/[|,;\n]+/).map(x => x.split('::')[0].trim()).filter(Boolean);
+}
+function listaRecibos(v) { return recibosTalCual(v).map(normRecibo); }
+function escHtml(v) {
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Devuelve las filas marcadas como aprobadas; lanza error si faltan columnas
+function leerFilasAprobadas(data) {
+  const hdr = (data[0] || []).map(normEncabezado);
+  const buscar = (...n) => hdr.findIndex(h => n.includes(h));
+  const iDni    = buscar('DNI');
+  const iRecibo = buscar('NRXH', 'NDERXH', 'RXH', 'NRECIBO', 'RECIBO', 'NUMERORECIBO');
+  const iEstado = buscar('ESTADO', 'ESTATUS', 'STATUS');
+  if (iDni < 0 || iRecibo < 0 || iEstado < 0) {
+    throw new Error('El archivo debe tener las columnas DNI, N° RxH y ESTADO');
+  }
+  const validos = ['APROBADO', 'APROBADOCONTABILIDAD', 'RXHAPROBADO'];
+  return data.slice(1)
+    .filter(f => validos.includes(normEncabezado(f[iEstado] ?? '')))
+    .map(f => ({ dni: normDni(f[iDni] ?? ''), recibos: recibosTalCual(f[iRecibo]) }));
+}
+
+function planImportacion(filas, regs) {
+  const porDni = new Map();
+  const escrito = {}; // para mostrar el recibo como vino en el archivo
+  let sinDatos = 0;
+  filas.forEach(f => {
+    if (!f.dni || !f.recibos.length) { sinDatos++; return; }
+    if (!porDni.has(f.dni)) porDni.set(f.dni, new Set());
+    f.recibos.forEach(t => { const n = normRecibo(t); escrito[n] = t; porDni.get(f.dni).add(n); });
+  });
+
+  const plan = { aprobar: [], yaAprobados: [], incompletos: [], noElegibles: [], duplicados: [], noEncontrados: [], sinDatos };
+  porDni.forEach((aprobados, dni) => {
+    const delDni = regs.filter(r => normDni(r.dni) === dni);
+    const veces = {};
+    delDni.forEach(r => new Set(listaRecibos(r.numRxh)).forEach(n => veces[n] = (veces[n] || 0) + 1));
+    aprobados.forEach(n => { if (!veces[n]) plan.noEncontrados.push({ dni, recibo: escrito[n] }); });
+
+    delDni.forEach(r => {
+      const recibos = listaRecibos(r.numRxh);
+      if (!recibos.some(n => aprobados.has(n))) return;
+      if (recibos.some(n => aprobados.has(n) && veces[n] > 1)) plan.duplicados.push(r);
+      else if (['APROBADO CONTABILIDAD', 'PAGADO'].includes(r.estado)) plan.yaAprobados.push(r);
+      else if (!['EN REVISIÓN CONTABILIDAD', 'OBSERVADO-CONTABILIDAD'].includes(r.estado)) plan.noElegibles.push(r);
+      else if (!recibos.every(n => aprobados.has(n))) plan.incompletos.push(r);
+      else plan.aprobar.push(r);
+    });
+  });
+  return plan;
+}
+
+async function cargarLibreriaXLSX() {
+  if (typeof XLSX !== 'undefined') return;
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el lector de Excel'));
+    document.head.appendChild(s);
+  });
+}
+
+// Lee los registros actuales del Sheet (las filas pueden haberse movido)
+async function traerRegistrosActuales() {
+  const data = await fetchScript({accion: 'registros'});
+  if (!data || !data.registros) throw new Error('No se pudo leer los registros actuales');
+  registros = data.registros.map(r => ({...r, id: r.fila}));
+}
+
+async function importarAprobados(input) {
+  const file = input.files[0];
+  input.value = ''; // permite volver a elegir el mismo archivo
+  if (!file) return;
+  try {
+    await cargarLibreriaXLSX();
+    const buf = await file.arrayBuffer();
+    let wb;
+    if (/\.csv$/i.test(file.name)) {
+      // Excel en Windows guarda CSV en ANSI o UTF-8
+      let texto;
+      try { texto = new TextDecoder('utf-8', {fatal: true}).decode(buf); }
+      catch (e) { texto = new TextDecoder('windows-1252').decode(buf); }
+      wb = XLSX.read(texto.replace(/^\uFEFF/, ''), { type: 'string', raw: true });
+    } else {
+      wb = XLSX.read(buf, { type: 'array' });
+    }
+    const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    const filas = leerFilasAprobadas(data);
+    if (!filas.length) { showToast('El archivo no tiene filas con estado APROBADO', true); return; }
+    if (SCRIPT_URL) await traerRegistrosActuales();
+    importPendiente = filas;
+    mostrarVistaImportacion(planImportacion(filas, registros), file.name);
+  } catch (e) {
+    showToast(e.message || 'No se pudo leer el archivo', true);
+  }
+}
+
+function mostrarVistaImportacion(plan, nombreArchivo) {
+  const seccion = (titulo, items, texto) => !items.length ? '' :
+    `<div style="margin-bottom:10px"><strong>${titulo} (${items.length})</strong><br>` +
+    items.map(x => escHtml(texto(x))).join('<br>') + '</div>';
+  const reg = r => `${r.nombre} · ${r.dni} · ${String(r.numRxh).replace(/\|/g, ', ')}`;
+
+  document.getElementById('modal-imp-sub').textContent = nombreArchivo;
+  document.getElementById('modal-imp-content').innerHTML =
+    (seccion('✅ Se aprobarán', plan.aprobar, reg) || '<p><strong>No hay registros para aprobar.</strong></p>') +
+    seccion('⚠️ Incompletos: faltan recibos en el archivo, NO se aprueban', plan.incompletos, reg) +
+    seccion('⚠️ Recibo repetido en la plataforma, revisar a mano', plan.duplicados, reg) +
+    seccion('⚠️ En otro estado, no se aprueban', plan.noElegibles, r => `${reg(r)} · ${r.estado}`) +
+    seccion('❌ No encontrados en la plataforma', plan.noEncontrados, x => `DNI ${x.dni} · ${x.recibo}`) +
+    seccion('Ya aprobados o pagados', plan.yaAprobados, reg) +
+    (plan.sinDatos ? `<div>Filas sin DNI o sin N° RxH: ${plan.sinDatos}</div>` : '');
+
+  const btn = document.getElementById('btn-imp-confirmar');
+  btn.disabled = false;
+  btn.style.display = plan.aprobar.length ? '' : 'none';
+  btn.textContent = `Aprobar ${plan.aprobar.length} registro(s)`;
+  document.getElementById('modal-imp-cont').classList.add('open');
+}
+
+async function confirmarImportacion() {
+  if (!importPendiente) return;
+  const filas = importPendiente;
+  importPendiente = null;
+  const btn = document.getElementById('btn-imp-confirmar');
+  btn.disabled = true;
+  try {
+    if (SCRIPT_URL) await traerRegistrosActuales();
+    const lista = planImportacion(filas, registros).aprobar;
+    let ok = 0;
+    const fallidos = [];
+    for (const r of lista) {
+      btn.textContent = `Aprobando ${ok + fallidos.length + 1} de ${lista.length}…`;
+      try {
+        if (SCRIPT_URL) {
+          const resp = await fetchScript({accion:'actualizar', fila:r.fila, tipo:'contabilidad', estado:'APROBADO CONTABILIDAD'});
+          if (!resp || resp.status !== 'ok') throw new Error('sin confirmación');
+          notificarPorEmail('aprobado_contabilidad', r, Object.keys(SUPERVISORES_MAP).find(k => SUPERVISORES_MAP[k] === r.supervisor) || '');
+        }
+        r.estado = 'APROBADO CONTABILIDAD';
+        ok++;
+      } catch (e) { fallidos.push(r.nombre); }
+    }
+    cerrarModal('modal-imp-cont');
+    renderTablaContabilidad();
+    if (fallidos.length) alert(`Aprobados: ${ok}\nNo se pudieron aprobar (${fallidos.length}):\n${fallidos.join('\n')}\n\nVuelve a importar el archivo para reintentar.`);
+    else showToast(`✓ ${ok} RxH aprobados desde el archivo`);
+  } catch (e) {
+    cerrarModal('modal-imp-cont');
+    showToast(e.message, true);
+  }
 }
 
 function exportarTablaContabilidad() {
