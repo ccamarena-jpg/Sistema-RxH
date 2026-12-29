@@ -3254,9 +3254,9 @@ function exportarTablaContabilidad() {
 
   if (!lista.length) { showToast('No hay registros para exportar', true); return; }
 
-  const headers = ['TRABAJADOR','DNI','PROYECTO','CLIENTE','SUPERVISOR','CIUDAD','TOTAL','N° RxH','ESTADO','OBS. CONTABILIDAD','QUINCENA'];
+  const headers = ['TRABAJADOR','DNI','PROYECTO','CLIENTE','CECO','SUPERVISOR','CIUDAD','TOTAL','N° RxH','ESTADO','OBS. CONTABILIDAD','QUINCENA'];
   const rows = lista.map(r => [
-    r.nombre, r.dni, r.proyecto, r.cliente, r.supervisor||'',
+    r.nombre, r.dni, r.proyecto, r.cliente, r.ceco||'', r.supervisor||'',
     r.ciudad, parseFloat(r.total||0).toFixed(2),
     r.numRxh||'', r.estado, r.obsContabilidad||'', r.quincena
   ]);
